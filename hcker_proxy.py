@@ -9,8 +9,8 @@ import time
 from typing import Any
 from pathlib import Path
 
-import aiohttp
 from bs4 import BeautifulSoup
+from curl_cffi.requests import AsyncSession as CurlCffiSession
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from fastapi import Request
@@ -101,6 +101,24 @@ CACHE_BYTES_HARD = 60 * 60  # 60 min — assets hard TTL
 # ── Upstream fetchers ────────────────────────────────────────────────────────
 
 
+async def _upstream_get(
+    url: str, headers: dict[str, str] | None = None
+) -> tuple[bytes, str]:
+    """GET an hcker.news URL and return (body, content-type).
+
+    Cloudflare in front of hcker.news returns a 403 challenge to aiohttp's
+    TLS/HTTP fingerprint from the VPS, but not to a Chrome-impersonating
+    client. curl_cffi sets a matching UA itself, so do not override it.
+    """
+    async with CurlCffiSession(impersonate="chrome", timeout=15) as session:
+        response = await session.get(url, headers=headers)
+        response.raise_for_status()
+        return (
+            response.content,
+            response.headers.get("content-type", "application/octet-stream"),
+        )
+
+
 async def fetch_hcker_news_html(query: bytes = b"") -> str:
     """Fetch hcker.news homepage.  Returns fresh cache → fetches upstream →
     falls back to stale cache on failure (graceful degradation).
@@ -117,14 +135,8 @@ async def fetch_hcker_news_html(query: bytes = b"") -> str:
         url = HCKER_NEWS_ORIGIN + "/"
         if query:
             url += "?" + query.decode("utf-8", errors="ignore")
-        async with aiohttp.ClientSession() as session:
-            async with session.get(
-                url,
-                headers={"User-Agent": "Mozilla/5.0"},
-                timeout=aiohttp.ClientTimeout(total=15),
-            ) as response:
-                response.raise_for_status()
-                html = await response.text(errors="replace")
+        body, _ = await _upstream_get(url)
+        html = body.decode("utf-8", errors="replace")
         _cache.set(cache_key, html, CACHE_HTML_SOFT, CACHE_HTML_HARD)
         return html
     except Exception as exc:
@@ -148,20 +160,7 @@ async def fetch_hcker_news_bytes(path: str, query: bytes = b"") -> tuple[bytes, 
         url = f"{HCKER_NEWS_ORIGIN}/{suffix}"
         if query:
             url += "?" + query.decode("utf-8", errors="ignore")
-        async with aiohttp.ClientSession() as session:
-            async with session.get(
-                url,
-                headers={
-                    "User-Agent": "Mozilla/5.0",
-                    "Referer": HCKER_NEWS_ORIGIN + "/",
-                },
-                timeout=aiohttp.ClientTimeout(total=15),
-            ) as response:
-                response.raise_for_status()
-                content_type = response.headers.get(
-                    "content-type", "application/octet-stream"
-                )
-                result = (await response.read(), content_type)
+        result = await _upstream_get(url, {"Referer": HCKER_NEWS_ORIGIN + "/"})
         _cache.set(cache_key, result, CACHE_BYTES_SOFT, CACHE_BYTES_HARD)
         return result
     except Exception as exc:
