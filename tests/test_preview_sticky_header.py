@@ -67,13 +67,19 @@ def test_sticky_header_toggle_unpins_and_restores():
 
         # Default OFF: the whole upstream sticky stack is unpinned.
         assert not page.locator("#vhn-sticky-header").is_checked()
-        for selector in ("#header", ".settings-panel", ".feed-header"):
+        for selector in ("#header", ".feed-header"):
             assert (
                 page.evaluate(
                     "getComputedStyle(document.querySelector(%s)).position" % json.dumps(selector)
                 )
                 == "static"
             ), selector
+        # .settings-panel unpins to relative, not static: it must stay the
+        # containing block for the absolutely positioned #settings-sheet.
+        assert (
+            page.evaluate("getComputedStyle(document.querySelector('.settings-panel')).position")
+            == "relative"
+        )
 
         # Toggle ON: everything returns to hcker.news's sticky positioning.
         page.locator("#vhn-sticky-header").check()
@@ -89,13 +95,17 @@ def test_sticky_header_toggle_unpins_and_restores():
         # Toggle OFF again: the full stack unpins and scrolls away.
         page.locator("#vhn-sticky-header").uncheck()
         page.wait_for_timeout(150)
-        for selector in ("#header", ".settings-panel", ".feed-header"):
+        for selector in ("#header", ".feed-header"):
             assert (
                 page.evaluate(
                     "getComputedStyle(document.querySelector(%s)).position" % json.dumps(selector)
                 )
                 == "static"
             ), selector
+        assert (
+            page.evaluate("getComputedStyle(document.querySelector('.settings-panel')).position")
+            == "relative"
+        )
         assert page.evaluate("document.documentElement.classList.contains('vhn-header-static')")
 
         browser.close()
