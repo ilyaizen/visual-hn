@@ -6,7 +6,7 @@
   const HANDLED_ATTR = 'data-vhn-thumb'; // marks an injected story container
   // imageSize: 'xxs' (extra-small fixed column) | 'xs' (small fixed column) |
   //            'md' (medium fixed column) | 'large' (block above title)
-  const DEFAULT_SETTINGS = { enabled: true, apiBase: '', imageSize: 'xs', aspectRatio: '4:3', orientation: 'landscape', imagePosition: 'right', showFavicons: true, showDescriptions: true, showHoverPreview: true, showRankBadges: true, stickyHeader: true };
+  const DEFAULT_SETTINGS = { enabled: true, apiBase: '', imageSize: 'xs', aspectRatio: '4:3', orientation: 'landscape', imagePosition: 'right', showFavicons: false, showDescriptions: true, showHoverPreview: true, showRankBadges: true, stickyHeader: false };
   const WEB_DEFAULTS = window.VHN_WEB_DEFAULTS || {};
   const hasChromeStorage =
     typeof chrome !== 'undefined' && chrome.storage && chrome.storage.sync;
@@ -811,7 +811,7 @@
   }
 
   // ------------------------------------------------ hcker.news settings panel
-  // Owns a dedicated 'Preview' category: a tab button in #settings-tablist and
+  // Owns a dedicated 'Previews' category: a tab button in #settings-tablist and
   // a matching .settings-tab-panel in #settings-tab-panels, alongside the
   // upstream 'Main' / 'Filters' tabs. Falls back to injecting the section into
   // the existing tab panel when upstream's tab shell is missing.
@@ -1117,7 +1117,7 @@
         vhnTabEl.setAttribute('data-settings-tab', 'vhn');
         const label = document.createElement('span');
         label.className = 'settings-tab-label';
-        label.textContent = 'Preview';
+        label.textContent = 'Previews';
         vhnTabEl.appendChild(label);
         const filtersTab = tablist.querySelector('#settings-tab-filters');
         if (filtersTab && filtersTab.nextSibling) {

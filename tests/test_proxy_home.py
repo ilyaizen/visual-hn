@@ -91,7 +91,13 @@ def test_inject_preview_assets_inserts_runtime_config_for_same_origin_api():
     assert "window.VHN_WEB_DEFAULTS" in html
     assert "apiBase: window.location.origin" in html
     assert 'imageSize: "xs"' in html
-    assert "showFavicons: true" in html
+    assert 'aspectRatio: "4:3"' in html
+    assert 'orientation: "landscape"' in html
+    assert 'imagePosition: "right"' in html
+    assert "showFavicons: false" in html
+    assert "showDescriptions: true" in html
+    assert "showRankBadges: true" in html
+    assert "stickyHeader: false" in html
 
 
 def test_inject_preview_assets_cache_busts_changed_preview_runtime_scripts():
@@ -173,7 +179,7 @@ def test_content_script_defaults_to_small_images_and_uses_theme_safe_settings():
     css = (hcker_proxy.EXTENSION_DIR / "styles" / "overlay.css").read_text()
 
     assert (
-        "const DEFAULT_SETTINGS = { enabled: true, apiBase: '', imageSize: 'xs', aspectRatio: '4:3', orientation: 'landscape', imagePosition: 'right', showFavicons: true, showDescriptions: true, showHoverPreview: true, showRankBadges: true, stickyHeader: true };"
+        "const DEFAULT_SETTINGS = { enabled: true, apiBase: '', imageSize: 'xs', aspectRatio: '4:3', orientation: 'landscape', imagePosition: 'right', showFavicons: false, showDescriptions: true, showHoverPreview: true, showRankBadges: true, stickyHeader: false };"
         in script
     )
     assert 'data-vhn-size="xs">Small</button>' in script
@@ -259,7 +265,9 @@ def test_root_returns_injected_html(client):
     with patch.object(hcker_proxy, "fetch_hcker_news_html", _mock_fetch_html):
         resp = client.get("/")
     assert resp.status_code == 200
-    assert "VHN_WEB_DEFAULTS" in resp.text
+    assert "window.VHN_WEB_DEFAULTS" in resp.text
+    assert 'showFavicons: false' in resp.text
+    assert 'stickyHeader: false' in resp.text
     assert "/visual-hn-previews/src/content.js" in resp.text
 
 

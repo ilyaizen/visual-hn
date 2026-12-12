@@ -512,15 +512,13 @@
 }
 
 /* ----- hcker.news settings-panel integration ----- */
-/* Force-wrap so sections stack into a 2-column grid */
-.settings-sections-wrapper {
-  flex-wrap: wrap !important;
+/* The VHN tab has one section; keep it full-width without changing the
+   upstream Main/Filters settings layout. */
+#settings-tab-panel-vhn > .settings-sections-wrapper {
+  display: block;
 }
-
-/* All sections take ~50% (minus gap) so they pair up in two columns.
-   Native CSS adds gap:24px, so raw 50% overflows and wraps. */
-.settings-sections-wrapper > * {
-  flex: 0 0 calc(50% - 12px) !important;
+.vhn-settings-section {
+  width: 100%;
   box-sizing: border-box;
 }
 
