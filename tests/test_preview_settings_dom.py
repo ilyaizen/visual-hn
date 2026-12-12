@@ -167,6 +167,68 @@ def test_vhn_settings_gets_dedicated_previews_tab_and_full_width_panel():
         browser.close()
 
 
+def test_settings_sheet_stays_anchored_under_panel_when_header_unpinned():
+    """Sticky header OFF must not detach #settings-sheet from .settings-panel.
+
+    Upstream positions the sheet absolutely under the settings bar (live:
+    sheet top == panel height). Making the panel `static` drops it as the
+    containing block, and the sheet opens at the bottom of the document.
+    """
+    html = """
+    <header id="header"></header>
+    <main>
+      <div id="settings-panel" class="settings-panel" data-settings-state="open">
+        <button id="settings-toggle" class="settings-toggle" aria-expanded="true">Settings</button>
+        <div id="settings-sheet"><div id="settings-content"><div id="settings-tab-panels"></div></div></div>
+      </div>
+      <div style="height: 2000px"></div>
+    </main>
+    """
+    upstream_style = """
+    #header { position: sticky; top: 0; height: 51px; }
+    .settings-panel { position: sticky; top: 51px; height: 43px; }
+    #settings-sheet { position: absolute; top: 100%; left: 0; right: 0; height: 299px; opacity: 1; }
+    """
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
+        page = browser.new_page()
+        page.set_content(html)
+        page.add_style_tag(content=upstream_style)
+        page.add_style_tag(content=OVERLAY_STYLE)
+        page.add_script_tag(
+            content="""
+            window.VHN = {
+              findRows: () => [],
+              titleAnchor: () => null,
+              titleHost: () => null,
+              fetchImages: async () => new Map(),
+              apiOk: true,
+            };
+            """
+        )
+        page.add_script_tag(content=CONTENT_SCRIPT)
+        page.wait_for_timeout(350)
+
+        assert page.evaluate("document.documentElement.classList.contains('vhn-header-static')")
+        assert page.evaluate(
+            "getComputedStyle(document.querySelector('.settings-panel')).position"
+        ) == "relative"
+        # The sheet's containing block is the panel, so it sits directly under it.
+        assert page.evaluate(
+            "document.querySelector('#settings-sheet').offsetParent === document.querySelector('.settings-panel')"
+        )
+        sheet_top = page.evaluate(
+            "document.querySelector('#settings-sheet').getBoundingClientRect().top"
+        )
+        panel_bottom = page.evaluate(
+            "document.querySelector('.settings-panel').getBoundingClientRect().bottom"
+        )
+        assert abs(sheet_top - panel_bottom) < 1, (sheet_top, panel_bottom)
+
+        browser.close()
+
+
 def test_image_position_reinjects_and_repositions_hover_preview():
     html = """
     <main>
