@@ -65,17 +65,28 @@ def test_sticky_header_toggle_unpins_and_restores():
     with sync_playwright() as playwright:
         browser, page = open_page(playwright)
 
-        # Default ON: hcker.news's own sticky positioning is untouched.
-        assert page.locator("#vhn-sticky-header").is_checked()
-        assert (
-            page.evaluate(
-                "getComputedStyle(document.querySelector('#header')).position"
-            )
-            == "sticky"
-        )
+        # Default OFF: the whole upstream sticky stack is unpinned.
+        assert not page.locator("#vhn-sticky-header").is_checked()
+        for selector in ("#header", ".settings-panel", ".feed-header"):
+            assert (
+                page.evaluate(
+                    "getComputedStyle(document.querySelector(%s)).position" % json.dumps(selector)
+                )
+                == "static"
+            ), selector
 
-        # Toggle OFF: the whole sticky stack (header, settings bar, feed
-        # headers) unpins and scrolls away with the page.
+        # Toggle ON: everything returns to hcker.news's sticky positioning.
+        page.locator("#vhn-sticky-header").check()
+        page.wait_for_timeout(150)
+        for selector in ("#header", ".settings-panel", ".feed-header"):
+            assert (
+                page.evaluate(
+                    "getComputedStyle(document.querySelector(%s)).position" % json.dumps(selector)
+                )
+                == "sticky"
+            ), selector
+
+        # Toggle OFF again: the full stack unpins and scrolls away.
         page.locator("#vhn-sticky-header").uncheck()
         page.wait_for_timeout(150)
         for selector in ("#header", ".settings-panel", ".feed-header"):
@@ -86,18 +97,6 @@ def test_sticky_header_toggle_unpins_and_restores():
                 == "static"
             ), selector
         assert page.evaluate("document.documentElement.classList.contains('vhn-header-static')")
-
-        # Toggle back ON: everything pinned again, override class removed.
-        page.locator("#vhn-sticky-header").check()
-        page.wait_for_timeout(150)
-        for selector in ("#header", ".settings-panel", ".feed-header"):
-            assert (
-                page.evaluate(
-                    "getComputedStyle(document.querySelector(%s)).position" % json.dumps(selector)
-                )
-                == "sticky"
-            ), selector
-        assert not page.evaluate("document.documentElement.classList.contains('vhn-header-static')")
 
         browser.close()
 

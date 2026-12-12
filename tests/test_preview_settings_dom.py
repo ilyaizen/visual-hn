@@ -1,7 +1,7 @@
+import json
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
-
 
 CONTENT_SCRIPT = (
     Path(__file__).resolve().parents[1]
@@ -36,6 +36,7 @@ def test_vhn_settings_section_stays_inside_closed_upstream_settings_content():
         browser = playwright.chromium.launch(headless=True)
         page = browser.new_page()
         page.set_content(html)
+        page.add_style_tag(content=OVERLAY_STYLE)
         page.add_script_tag(
             content="""
             window.VHN = {
@@ -56,13 +57,33 @@ def test_vhn_settings_section_stays_inside_closed_upstream_settings_content():
         assert page.locator(
             "#settings-panel > #vhn-previews-settings-section"
         ).count() == 0
+        defaults = page.evaluate("""() => ({
+          imageSize: document.querySelector('#vhn-size-trigger .vhn-dropdown-selected-text').textContent,
+          aspectRatio: document.querySelector('#vhn-ar-trigger .vhn-dropdown-selected-text').textContent,
+          orientation: document.querySelector('#vhn-or-trigger .vhn-dropdown-selected-text').textContent,
+          position: [...document.querySelectorAll('.vhn-position-option')].find((el) => el.getAttribute('aria-checked') === 'true')?.dataset.vhnPosition,
+          favicons: document.querySelector('#vhn-show-favicons').checked,
+          descriptions: document.querySelector('#vhn-show-descriptions').checked,
+          rankBadges: document.querySelector('#vhn-show-rank-badges').checked,
+          stickyHeader: document.querySelector('#vhn-sticky-header').checked,
+        })""")
+        assert defaults == {
+            "imageSize": "Small",
+            "aspectRatio": "4:3",
+            "orientation": "Landscape",
+            "position": "right",
+            "favicons": False,
+            "descriptions": True,
+            "rankBadges": True,
+            "stickyHeader": False,
+        }
         assert page.locator("#settings-toggle").get_attribute("aria-expanded") == "false"
 
         browser.close()
 
 
-def test_vhn_settings_gets_dedicated_preview_tab_and_panel():
-    """VHN settings live in their own 'Preview' tab beside Main/Filters."""
+def test_vhn_settings_gets_dedicated_previews_tab_and_full_width_panel():
+    """VHN settings live in their own full-width 'Previews' tab."""
     html = """
     <main>
       <div id="settings-panel">
@@ -84,6 +105,10 @@ def test_vhn_settings_gets_dedicated_preview_tab_and_panel():
         browser = playwright.chromium.launch(headless=True)
         page = browser.new_page()
         page.set_content(html)
+        page.add_style_tag(
+            content=".settings-sections-wrapper { display: flex; flex-wrap: nowrap; gap: 24px; }"
+        )
+        page.add_style_tag(content=OVERLAY_STYLE)
         page.add_script_tag(
             content="""
             window.VHN = {
@@ -101,7 +126,7 @@ def test_vhn_settings_gets_dedicated_preview_tab_and_panel():
         assert page.locator("#settings-tab-vhn").count() == 1
         assert (
             page.locator("#settings-tab-vhn .settings-tab-label").inner_text()
-            == "Preview"
+            == "Previews"
         )
         assert (
             page.locator("#settings-tab-filters").evaluate(
@@ -116,6 +141,14 @@ def test_vhn_settings_gets_dedicated_preview_tab_and_panel():
             "#settings-tab-panel-settings #vhn-previews-settings-section"
         ).count() == 0
         assert page.locator("#settings-tab-panel-vhn").is_hidden()
+        layout = page.evaluate("""() => ({
+          wrapperDisplay: getComputedStyle(document.querySelector('#settings-tab-panel-vhn > .settings-sections-wrapper')).display,
+          sectionWidth: getComputedStyle(document.querySelector('#vhn-previews-settings-section')).width,
+          sectionClientWidth: document.querySelector('#vhn-previews-settings-section').getBoundingClientRect().width,
+          wrapperClientWidth: document.querySelector('#settings-tab-panel-vhn > .settings-sections-wrapper').getBoundingClientRect().width,
+        })""")
+        assert layout["wrapperDisplay"] == "block"
+        assert layout["sectionClientWidth"] == layout["wrapperClientWidth"]
 
         page.locator("#settings-tab-vhn").click()
         page.wait_for_timeout(150)

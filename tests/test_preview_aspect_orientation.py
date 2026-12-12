@@ -2,8 +2,9 @@
 
 The old single `aspectRatio` dropdown (square | portrait | landscape) became
 two settings: `aspectRatio` (square | 4:3 | 16:9) and `orientation`
-(square | portrait | landscape, which transposes the ratio). Defaults moved
-to small (xs) / 4:3 / landscape / right / hover preview on.
+(square | portrait | landscape, which transposes the ratio). Defaults are small
+(xs) / 4:3 / landscape / right / hover preview on, title favicons off, descriptions
+and rank badges on, and the sticky header off.
 """
 
 import json
@@ -87,6 +88,10 @@ def test_new_defaults_small_43_landscape_right_hover():
         assert "vhn-pos-right" in classes
         assert thumb_aspect(page) == "4 / 3"
         assert page.locator("#vhn-show-hover-preview").is_checked()
+        assert not page.locator("#vhn-show-favicons").is_checked()
+        assert page.locator("#vhn-show-descriptions").is_checked()
+        assert page.locator("#vhn-show-rank-badges").is_checked()
+        assert not page.locator("#vhn-sticky-header").is_checked()
         assert page.locator('[data-vhn-ar="4:3"]').get_attribute("aria-selected") == "true"
         assert (
             page.locator('[data-vhn-or="landscape"]').get_attribute("aria-selected")
