@@ -867,6 +867,7 @@ html.vhn-header-static .timeline-pinned-header-host {
 }
 html.vhn-header-static .settings-panel {
   position: relative !important;
+  top: auto !important;
 }
 html.vhn-header-static #settings-sticky-trigger {
   display: none !important;

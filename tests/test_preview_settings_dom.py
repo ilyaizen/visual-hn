@@ -225,6 +225,14 @@ def test_settings_sheet_stays_anchored_under_panel_when_header_unpinned():
             "document.querySelector('.settings-panel').getBoundingClientRect().bottom"
         )
         assert abs(sheet_top - panel_bottom) < 1, (sheet_top, panel_bottom)
+        # The panel must sit directly under the header, with no leftover sticky offset.
+        header_bottom = page.evaluate(
+            "document.querySelector('#header').getBoundingClientRect().bottom"
+        )
+        panel_top = page.evaluate(
+            "document.querySelector('.settings-panel').getBoundingClientRect().top"
+        )
+        assert abs(panel_top - header_bottom) < 1, (panel_top, header_bottom)
 
         browser.close()
 
